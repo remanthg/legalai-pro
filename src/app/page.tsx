@@ -1,65 +1,147 @@
-import Image from "next/image";
+'use client';
+
+import { useState } from 'react';
+import { Upload, FileText, AlertTriangle, CheckCircle, ShieldAlert } from 'lucide-react';
+
+// Types for our analysis response
+interface Risk {
+  severity: 'High' | 'Medium' | 'Low';
+  clause: string;
+  explanation: string;
+  recommendation: string;
+}
+
+interface AnalysisResult {
+  summary: string;
+  risks: Risk[];
+  score: number;
+}
 
 export default function Home() {
+  const [file, setFile] = useState<File | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [result, setResult] = useState<AnalysisResult | null>(null);
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files[0]) {
+      setFile(e.target.files[0]);
+    }
+  };
+
+  const analyzeDocument = async () => {
+    if (!file) return;
+
+    setLoading(true);
+    const formData = new FormData();
+    formData.append('file', file);
+
+    try {
+      const response = await fetch('/api/analyze', {
+        method: 'POST',
+        body: formData,
+      });
+      const data = await response.json();
+      setResult(data.analysis);
+    } catch (error) {
+      alert('Error analyzing document');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
+    <main className="min-h-screen bg-slate-50 p-8 font-sans text-slate-900">
+      {/* Header [cite: 1] */}
+      <header className="mb-12 text-center">
+        <h1 className="text-4xl font-bold text-slate-900 mb-2">LegalAI Pro</h1>
+        <p className="text-slate-600">Democratizing legal document understanding</p>
+      </header>
+
+      <div className="max-w-4xl mx-auto grid gap-8">
+        
+        {/* Upload Section  */}
+        <div className="bg-white p-8 rounded-xl shadow-sm border border-slate-200 text-center">
+          <div className="border-2 border-dashed border-slate-300 rounded-lg p-10 hover:bg-slate-50 transition">
+            <Upload className="w-12 h-12 mx-auto text-slate-400 mb-4" />
+            <p className="text-lg mb-4">Upload your contract (PDF)</p>
+            <input 
+              type="file" 
+              accept=".pdf" 
+              onChange={handleFileChange}
+              className="block w-full text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
             />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+          </div>
+          
+          {file && (
+            <button
+              onClick={analyzeDocument}
+              disabled={loading}
+              className="mt-6 w-full bg-blue-600 text-white py-3 rounded-lg font-semibold hover:bg-blue-700 disabled:bg-slate-400 transition"
+            >
+              {loading ? 'Analyzing with AI...' : 'Analyze Document'}
+            </button>
+          )}
         </div>
-      </main>
-    </div>
+
+        {/* Results Dashboard [cite: 32, 42] */}
+        {result && (
+          <div className="space-y-6">
+            
+            {/* Score Card */}
+            <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-200 flex justify-between items-center">
+              <div>
+                <h2 className="text-xl font-bold">Document Safety Score</h2>
+                <p className="text-slate-500">Based on AI risk assessment</p>
+              </div>
+              <div className={`text-4xl font-bold ${result.score > 80 ? 'text-green-600' : result.score > 50 ? 'text-yellow-600' : 'text-red-600'}`}>
+                {result.score}/100
+              </div>
+            </div>
+
+            {/* Executive Summary */}
+            <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+              <h3 className="text-lg font-bold mb-3 flex items-center gap-2">
+                <FileText className="w-5 h-5 text-blue-600" /> Executive Summary
+              </h3>
+              <p className="text-slate-700 leading-relaxed">{result.summary}</p>
+            </div>
+
+            {/* Risk Analysis List [cite: 34] */}
+            <div className="space-y-4">
+              <h3 className="text-lg font-bold">Detected Risks & Recommendations</h3>
+              {result.risks.map((risk, idx) => (
+                <div key={idx} className="bg-white p-6 rounded-xl shadow-sm border-l-4 border-l-red-500 border border-slate-200">
+                  <div className="flex justify-between items-start mb-4">
+                    <span className={`px-3 py-1 rounded-full text-xs font-bold uppercase ${
+                      risk.severity === 'High' ? 'bg-red-100 text-red-700' : 'bg-yellow-100 text-yellow-700'
+                    }`}>
+                      {risk.severity} Risk
+                    </span>
+                  </div>
+                  
+                  {/* The "Clause-by-Clause Explanation"  */}
+                  <div className="mb-4 bg-slate-50 p-4 rounded-lg italic text-slate-600 border border-slate-100">
+                    "{risk.clause}"
+                  </div>
+                  
+                  <div className="mb-4">
+                    <h4 className="font-semibold text-slate-900 mb-1">Plain English Explanation:</h4>
+                    <p className="text-slate-700">{risk.explanation}</p>
+                  </div>
+
+                  <div>
+                    <h4 className="font-semibold text-blue-700 mb-1 flex items-center gap-2">
+                      <CheckCircle className="w-4 h-4" /> Recommendation:
+                    </h4>
+                    <p className="text-slate-700">{risk.recommendation}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+          </div>
+        )}
+      </div>
+    </main>
   );
 }
